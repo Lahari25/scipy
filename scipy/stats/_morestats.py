@@ -324,6 +324,13 @@ def kstat(data, n=2, *, axis=None):
 
     N = _count_nonmasked(data, axis, xp=xp)
 
+    if n > 1:
+        # k-statistics of order 2 and higher are translation invariant. Raw power
+        # sums of data with a large offset lose most of their precision to
+        # cancellation in the formulas below, so use deviations from the mean.
+        data = xp_promote(data, force_floating=True, xp=xp)
+        data = data - xp.mean(data, axis=axis, keepdims=True)
+
     S = [None] + [xp.sum(data**k, axis=axis) for k in range(1, n + 1)]
     if n == 1:
         return S[1] * 1.0/N
