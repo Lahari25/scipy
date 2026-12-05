@@ -2380,6 +2380,15 @@ class TestKstat:
         res = stats.kstat(xp.asarray(x_kstat), n)
         xp_assert_close(res, xp.asarray(ref))
 
+    @pytest.mark.parametrize('n', [2, 3, 4])
+    def test_translation_invariance(self, n, xp):
+        # gh-27022: raw power sums of data with a large offset lost most of
+        # their precision; k2, k3 and k4 do not depend on the offset
+        x = xp.asarray([0., 1., 2., 4., 8.])
+        ref = stats.kstat(x, n)
+        xp_assert_close(stats.kstat(x + 1e6, n), ref, rtol=1e-6)
+        xp_assert_close(stats.kstat(x - 1e6, n), ref, rtol=1e-6)
+
 
 @make_xp_test_case(stats.kstatvar)
 class TestKstatVar:
@@ -2421,6 +2430,14 @@ class TestKstatVar:
         # *unbiased estimator* for var(k2)
         ref = (2*k2**2*n + (n-1)*k4) / (n * (n+1))
         xp_assert_close(res, xp.asarray(ref))
+
+    @pytest.mark.parametrize('n', [1, 2])
+    def test_translation_invariance(self, n, xp):
+        # gh-27022: kstatvar could even return a negative variance estimate
+        x = xp.asarray([0., 1., 2., 4., 8.])
+        res = stats.kstatvar(x + 1e6, n)
+        xp_assert_close(res, stats.kstatvar(x, n), rtol=1e-6)
+        assert res > 0
 
 
 class TestPpccPlot:
